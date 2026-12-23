@@ -34,7 +34,7 @@ function curve(p,l=2,k=K){c.beginPath();c.moveTo(...p.slice(0,2));c.quadraticCur
 function star(x,y,r,f=Y,n=5,inner=.53,l=2.6){let p=[];for(let j=0;j<n*2;j++){let a=j*pi/n,b=r*(j%2?inner:1);p.push(x+s(a)*b,y-co(a)*b)}path(p,f,l)}
 function txt(str,x,y,z=24,f=K,l=0,max=1100,k=K){c.font='1000 '+z+'px "Trebuchet MS",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';if(l){c.strokeStyle=k;c.lineWidth=l;c.strokeText(str,x,y,max)}c.fillStyle=f;c.fillText(str,x,y,max)}
 function panel(x,y,w,h,f=F){box(x+3,y+6,w,h,K,16,4);box(x,y,w,h,f,16,4)}
-let t=0,time=0,screen='home',lv=0,who=0,p,cam,platforms,gates,items,foes,fx=[],finish,count,pencil,won,question,toast='',ttl=0,buttons=[],mx=-1,my=-1,touch=matchMedia('(pointer:coarse)').matches,keys={},held={},music=0
+let t=0,time=0,screen='home',lv=0,who=0,p,cam,platforms,gates,items,foes,fx=[],finish,count,pencil,won,question,toast='',ttl=0,buttons=[],mx=-1,my=-1,touch=matchMedia('(pointer:coarse)').matches,keys={},held={}
 function btn(label,x,y,w,h,fn,f=Y,z=24){let hot=mx>x&&mx<x+w&&my>y&&my<y+h;buttons.push({x,y,w,h,fn});y-=hot?3:0;panel(x,y,w,h,hot?'#fff49e':f);txt(label,x+w/2,y+h/2+1,z,K,1,w-13)}
 function shade(){box(-margin,-verticalPad,viewWidth,viewHeight,'#121233aa',0,0)}
 function cone(x,y,a=1){at(x,y,-.14,a);path([-12,1,12,1,0,28],'#ffb14b');path([-6,7,5,13,0,18],null,1.6,'#a45d2e');oval(0,-6,15,14,P);box(-16,-4,32,9,'#ff91b6',5,2);oval(-5,-11,4,2,F,0);end()}
@@ -487,9 +487,53 @@ function switchOpening(){
 document.addEventListener('visibilitychange',()=>document.hidden?opening.pause():playOpening())
 window.addEventListener('pagehide',()=>opening.pause())
 window.addEventListener('pageshow',playOpening)
+const modeSongs={}
+for(const name of ['lucas','giovanna','laura']){
+ const audio=new Audio()
+ audio.preload='none'
+ audio.loop=true
+ audio.volume=.4
+ audio.src='./assets/'+name+'.mp3'
+ let enabled=true
+ try{enabled=localStorage['theme_'+name]!=='off'}catch{}
+ modeSongs[name]={name,audio,enabled}
+}
+let modeTrack=null
+function syncModeSong(){
+ const group=['album','puzzle'].includes(screen)?'giovanna':
+ ['atelier','paint'].includes(screen)?'laura':
+ ['chapters','intro','play','quiz','music','pause','won','end'].includes(screen)||screen==='help'&&p?'lucas':null
+ const next=modeSongs[group]||null
+ if(modeTrack!==next){
+  if(modeTrack){
+   modeTrack.audio.pause()
+   if(modeTrack.audio.currentTime)modeTrack.audio.currentTime=0
+  }
+  modeTrack=next
+ }
+ if(!next)return
+ const a=next.audio
+ if(!next.enabled||document.hidden||['pause','help','music'].includes(screen))a.pause()
+ else if(a.paused)a.play().catch(()=>{})
+}
+function toggleModeSong(){
+ if(!modeTrack)return
+ modeTrack.enabled=!modeTrack.enabled
+ try{localStorage['theme_'+modeTrack.name]=modeTrack.enabled?'on':'off'}catch{}
+ syncModeSong()
+}
+function themeBtn(x,y,w=64,h=54){
+ if(!modeTrack)return
+ btn('♫',x,y,w,h,toggleModeSong,modeTrack.enabled?B:F,30)
+ if(!modeTrack.enabled)path([x+w/2-16,y+h/2-16,x+w/2+16,y+h/2+16],null,5,'#db2157')
+}
+document.addEventListener('visibilitychange',syncModeSong)
+window.addEventListener('pagehide',()=>modeTrack?.audio.pause())
+window.addEventListener('pageshow',syncModeSong)
+
 function go(m){fingers.clear();
  if(screen==='home'&&m!=='home'){opening.autoplay=false;needsTap=false;opening.pause();opening.currentTime=0}
- screen=m;syncRaceMusic();if(m==='home')playOpening();keys={};held={};buttons=[];mx=my=-1;ttl=0}
+ screen=m;syncModeSong();syncRaceMusic();if(m==='home')playOpening();keys={};held={};buttons=[];mx=my=-1;ttl=0}
 function say(m,d=2){toast=m;ttl=d}
 function burst(x,y,f=Y,n=13){for(let j=0;j<n;j++)fx.push({x,y,v:(Math.random()-.5)*350,w:-Math.random()*310,life:.5+Math.random()*.45,f:j%2?f:F})}
 function swap(i){if(p.climb||who===i)return;who=i;p.dash=0;burst(p.x,p.y-44,colors[i]);sound([420+i*110,660+i*110])}
@@ -511,8 +555,7 @@ function win(){won=1+(count==5)+Number(pencil);best[lv]=Math.max(won,best[lv]);l
 function respawn(){for(let r of rooms)r.start=0;p.ride=null;[p.x,p.y]=p.safe;p.dy=p.v=p.dash=0;p.inv=1.45;p.ground=true;sound([300,205,155]);say('Ops! Tente de novo.',1)}
 function down(k){return keys[k]||Object.values(held).includes(k)}
 function update(d){
-time+=d;ttl-=d;p.inv=Math.max(0,p.inv-d);music-=d
-if(music<=0){music=.29;let j=Math.floor(time/.29)%16,h=[262,330,392,523,0,392,330,0,294,349,440,587,523,0,392,0][j];if(h)sound([h*(1+lv*.04)*.5],.105,'triangle')}
+time+=d;ttl-=d;p.inv=Math.max(0,p.inv-d)
 for(let f of fx){f.x+=d*f.v;f.y+=d*f.w;f.w+=750*d;f.life-=d}fx=fx.filter(f=>f.life>0)
 if(lv>=18)return journey(d)
 for(let h of platforms){
@@ -600,7 +643,7 @@ function countJ(){return sizes[levelJ][0]*sizes[levelJ][1]}
 function keyJ(id){return id+'_'+levelJ}
 function albumView(){
  jBackground();btn('‹ Início',22,19,146,53,()=>go('home'),F,24)
- txt('QUEBRA-CABEÇAS DA GIOVANNA',575,47,38,Y,8,754)
+ themeBtn(185,19);txt('QUEBRA-CABEÇAS DA GIOVANNA',628,47,36,Y,8,726)
  let total=pictures.filter((_,i)=>albumData[keyJ(i)]?.won).length
  star(1034,43,24);txt(total+' / 9',1094,46,25,F,5)
  sizes.forEach(([u,v],i)=>btn(levelsJ[i]+'  •  '+u*v+' peças',132+301*i,91,281,51,()=>{levelJ=i;storeAlbum()},levelJ===i?Y:F,23))
@@ -673,7 +716,7 @@ function puzzleView(){
  let j=jig,n=j.order.length
  jBackground()
  btn('‹ Galeria',22,20,159,58,gallery,F,24)
- txt(pictures[j.id],425,50,34,F,6,430)
+ themeBtn(198,20,67,58);txt(pictures[j.id],461,50,32,F,6,365)
  txt((j.n-n)+' / '+j.n,741,48,28,Y,5)
  panel(19,101,814,464,'#fff4d4')
  if(j.preview||!n){
@@ -737,7 +780,7 @@ function savedColor(id){
 function paintGallery(){finishStroke();artPage=null;clearAsk=false;go('atelier')}
 function atelier(){
  jBackground();btn('‹ Início',20,22,156,55,()=>go('home'),F)
- txt('PINTURAS DA LAURA',563,50,47,Y,8,692)
+ themeBtn(192,22);txt('PINTURAS DA LAURA',586,50,47,Y,8,692)
  kid(2,1040,89,.79,-1,1,true)
  for(let i=0;i<9;i++){
  let x=24+i%3*370,y=107+Math.floor(i/3)*176,img=savedColor(i)
@@ -836,7 +879,7 @@ function savePNG(){
 function painting(){
  jBackground()
  let a=artPage,{x,y,w,h}=paper
- txt(artNames[a.id],575,28,28,F,5)
+ if(!clearAsk)themeBtn(868,4,76,40);txt(artNames[a.id],548,28,28,F,5,598)
  panel(x-6,y-6,w+12,h+12,F)
  c.drawImage(a.out.canvas,a.x,a.y,w/a.z,h/a.z,x,y,w,h)
  let hint=!a.ok?'Sem espaço para salvar. Baixe o PNG.':zoomPick?'Toque onde quer ampliar.':ttl>0?toast:['Toque em uma área para colorir.','Deslize para desenhar.','Passe sobre a tinta para apagar.'][paintTool]
@@ -1261,7 +1304,7 @@ function help(){go('help')}
 function map(){
 box(0,0,W,H,'#28bfe0',0,0)
 for(let i=-10;i<15;i++)path([580,320,580+i*152,-15,668+i*152,-15],'#7fe8f74a',0)
-txt(volumes[sheet],570,42,37,Y,7);txt('Página '+(sheet+1)+' / 8',570,82,22,F,5);btn('◀',255,23,76,61,()=>sheet=(sheet+7)%8);btn('▶',804,23,76,61,()=>sheet=(sheet+1)%8);btn('‹  Início',30,31,138,51,()=>go('home'),F)
+txt(volumes[sheet],570,42,37,Y,7);txt('Página '+(sheet+1)+' / 8',570,82,22,F,5);themeBtn(181,30,60,52);btn('◀',255,23,76,61,()=>sheet=(sheet+7)%8);btn('▶',804,23,76,61,()=>sheet=(sheet+1)%8);btn('‹  Início',30,31,138,51,()=>go('home'),F)
 panel(937,29,175,50);star(970,53,18);txt(best.reduce((a,b)=>a+b,0)+' / 144',1044,55,26,K,1)
 campaign.forEach((id,i)=>{if(Math.floor(i/6)!=sheet)return;let x=46+i%3*360,y=113+Math.floor(i%6/3)*254,hot=mx>x&&mx<x+336&&my>y&&my<y+227;panel(x,y,336,227,hot?Y:F);back(id,x+7,y+7,322,131);box(x+190,y+96,131,35,K,10,0);txt(badge(id),x+255,y+114,20,F,0,121);box(x+11,y+10,45,42,Y,8);txt(i+1,x+33,y+32,28,K,1);txt(titles[id],x+168,y+164,26,K,1,310)
 for(let j=0;j<3;j++)star(x+124+j*44,y+201,19,best[id]>j?Y:'#c7c6ce')
@@ -1273,7 +1316,7 @@ let x=20+i*125,y=18;panel(x,y,113,88,i==who?Y:F);kid(i,x+53,y+62,.55);txt((i+1)+
 panel(413,20,330,54);txt(chapterNumber()+' • '+titles[lv],578,48,23,K,.75,309)
 box(423,85,312,11,K);box(425,87,Math.max(6,308*(lv>=18?adv.progress:p.x/finish)),7,Y,4,0)
 panel(777,20,261,61);cone(807,46,.85);txt(count+'/5',858,53,26,K,1);pen(926,51,.8);txt(pencil?'1/1':'0/1',989,53,25,K,1)
-btn('Ⅱ',1062,19,69,62,pause,Y,30)
+btn('Ⅱ',1062,19,69,62,pause,Y,30);themeBtn(1062,98,69,56)
 let g=near(),hint=ttl>0?toast:g?(who!=g.i?'Escolha '+names[g.i]+' ('+(g.i+1)+')':(touch?'Toque em PODER':'Aperte E')+' para '+['resolver a conta','dar uma estrelinha','escalar'][who]):''
 if(!hint)hint=activeHint; if(!hint&&foes.some(e=>!e.dead&&e.x>p.x&&e.x-p.x<290))hint='Pule sobre o borrão!'
 if(lv>=18&&!hint)hint=tasks[adv.mode];if(!hint&&p.x<300)hint=touch?'Use as setas para andar e toque em PULAR.':'Ande com ← →   •   Pule com espaço'
@@ -1291,8 +1334,8 @@ txt('★ Página      ★ 5 sorvetes      ★ Lápis dourado',658,407,24,colors[
 btn('AVENTURAR-SE  ▶',415,466,365,66,pause,Y,28);btn('Capítulos',148,477,171,45,chapters,F,21)}
 function quizView(){shade();panel(253,126,646,396);txt('A PORTA DOS NÚMEROS',576,179,34,Y,7);txt(question.title,576,269,60,K,2)
 question.options.forEach((o,j)=>btn(o,338+j*167,342,138,83,()=>answer(j),B,40));txt(ttl>0?toast:'Escolha a resposta ou use 1, 2 e 3.',576,477,23,K,.6)}
-function pauseView(){shade();fullButton();panel(353,69,446,510);txt('PAUSA',576,127,50,Y,8)
-;['Continuar','Como jogar',muted?'Ativar som':'Desativar som','Reiniciar capítulo','Capítulos'].forEach((a,j)=>btn(a,410,187+j*74,332,55,[pause,help,()=>muted=!muted,()=>start(lv),chapters][j],j?F:Y))}
+function pauseView(){shade();fullButton();btn(modeTrack.enabled?'♫ Desligar música':'♫ Ligar música',862,259,264,58,toggleModeSong,B,23);panel(353,69,446,510);txt('PAUSA',576,127,50,Y,8)
+;['Continuar','Como jogar',muted?'Ativar efeitos':'Desativar efeitos','Reiniciar capítulo','Capítulos'].forEach((a,j)=>btn(a,410,187+j*74,332,55,[pause,help,()=>muted=!muted,()=>start(lv),chapters][j],j?F:Y))}
 function guide(){back(0,0,0,W,H);shade();panel(90,36,972,570);txt('COMO JOGAR',576,92,43,Y,8)
 txt('Ande com ← → ou A/D. Pule com espaço. Troque com 1, 2 e 3.',576,155,25,K,.5,898)
 txt('Use E perto do obstáculo. No celular, toque nos botões e nos retratos.',576,193,23)
@@ -1394,6 +1437,7 @@ cv.onpointerdown=e=>{
  fingers.add(e.pointerId)
  let k=touchHit();if(k){press(e.pointerId,k);return}
  }
+ if(hit()?.fn===toggleModeSong){toggleModeSong();return}
  if(hit()?.fn===installGame){installGame();return}
  if(hit()?.fn!==chapters&&unlockTheme())return
  if(screen==='paint'&&paintPress(e))return
@@ -1417,6 +1461,7 @@ const controls={ArrowRight:'r',KeyD:'r',KeyA:'l',ArrowLeft:'l'}
 onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;wake();let k=e.code,j=Number(e.key)-1;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault()
 if(e.repeat)return;if(k==='KeyF')return fullscreen();if(unlockTheme())return
 if(screen==='home'&&(k==='KeyM'||k==='Space'))return switchOpening()
+if(modeTrack&&k==='KeyM')return toggleModeSong()
 if(screen.startsWith('run'))return raceKey(k,j)
 if(screen==='home'&&k==='KeyR')return raceMenu()
 if(screen==='home'&&k==='KeyP')return paintGallery()

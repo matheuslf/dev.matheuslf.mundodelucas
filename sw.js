@@ -1,4 +1,7 @@
 const paths=[
+ "assets/lucas.mp3",
+ "assets/giovanna.mp3",
+ "assets/laura.mp3",
  "assets/abertura.mp3",
  "assets/album1.webp",
  "assets/album2.webp",
@@ -18,7 +21,7 @@ const paths=[
 ]
 const scope=self.registration.scope
 const prefix='lucas-game:'+scope+':'
-const version=prefix+'1'
+const version=prefix+'2'
 const url=name=>new URL(name,scope).href
 const files=new Set(paths.map(url))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
