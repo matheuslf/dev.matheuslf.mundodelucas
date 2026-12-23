@@ -11,8 +11,6 @@ const paths=[
  "assets/capa.webp",
  "assets/corrida.mp3",
  "assets/mundos.webp",
- "assets/pintura1.png",
- "assets/pintura2.png",
  "icon-180.png",
  "icon-192.png",
  "icon-512.png",
@@ -21,7 +19,7 @@ const paths=[
 ]
 const scope=self.registration.scope
 const prefix='lucas-game:'+scope+':'
-const version=prefix+'2'
+const version=prefix+'6'
 const url=name=>new URL(name,scope).href
 const files=new Set(paths.map(url))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
