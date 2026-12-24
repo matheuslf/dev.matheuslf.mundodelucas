@@ -9,6 +9,7 @@
 <style>*{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}html,body{width:100%;height:100%;overflow:hidden;background:#10132a}canvas{position:fixed;left:50%;top:50%;outline:none;display:block}</style>
 <canvas width="1152" height="648" tabindex="0" aria-label="O Fantástico Mundo de Lucas. Enter para jogar. Setas para andar, espaço para pular, 1 a 3 para trocar e E para usar o poder."></canvas>
 <script src="./quadra.js"></script>
+<script src="./provas.js"></script>
 <script src="./rede.js"></script>
 <script src="./volei.js"></script>
 <script>
@@ -514,7 +515,7 @@ document.addEventListener('visibilitychange',()=>document.hidden?opening.pause()
 window.addEventListener('pagehide',()=>opening.pause())
 window.addEventListener('pageshow',playOpening)
 const modeSongs={}
-for(const name of ['lucas','giovanna','laura']){
+for(const name of ['lucas','giovanna','laura','olimpiadas']){
  const audio=new Audio()
  audio.preload='none'
  audio.loop=true
@@ -526,7 +527,7 @@ for(const name of ['lucas','giovanna','laura']){
 }
 let modeTrack=null
 function syncModeSong(){
- const group=['album','puzzle'].includes(screen)?'giovanna':
+ const group=screen==='volei'?'olimpiadas':['album','puzzle'].includes(screen)?'giovanna':
  ['atelier','paint'].includes(screen)?'laura':
  ['chapters','intro','play','quiz','music','pause','won','end'].includes(screen)||screen==='help'&&p?'lucas':null
  const next=modeSongs[group]||null
@@ -1670,7 +1671,7 @@ async function installGame(){
  installEvent=null
  try{await event.prompt()}catch{}
 }
-const gameBuild=11
+const gameBuild=13
 let pendingBuild=false,refreshing=false,checking=false,lastCheck=0,updateStatus='',statusUntil=0
 const updateAvailable='serviceWorker' in navigator&&window.isSecureContext
 function refreshAtHome(){
@@ -1760,7 +1761,8 @@ function duo(x,title,who,fn,col){
 duo(28,'Quebra-cabeças','da Giovanna',gallery,'#ff98c5')
 duo(260,'Pinturas','da Laura',paintGallery,'#bfa2ff')
 btn('Corrida Infinita',28,562,220,57,raceMenu,'#66f0c1',23)
-btn('Vôlei do Lucas',260,562,220,57,Volei.open,'#ffb251',23)
+duoGold()
+function duoGold(){let y=562;panel(260,y,220,57,'#ffb251');txt('Olimpíadas',370,y+18,22,K,.6);txt('do Lucas',370,y+41,19,K,.5);buttons.push({x:260,y,w:220,h:57,fn:Volei.open})}
 }
 if(needsTap&&opening.paused&&themeEnabled&&!muted){
  box(217,556,718,70,K,20,4,F)

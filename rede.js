@@ -20,7 +20,7 @@ const RedeLucas=(()=>{
  }
  function Room(settings,receive,fail,read){
   let peer,linked=false,closed=false,host=settings.host,online=!settings.manual,links=new Set(),timer,game=null,me=0,pending,notice='',delay
-  let {n,goal,arena,hero}=settings
+  let {n,goal,arena,hero,sport=0}=settings
   let members=[{id:0,hero}],roomCode=host?code():settings.code
   function close(){
    if(closed)return
@@ -31,7 +31,7 @@ const RedeLucas=(()=>{
   function send(l,v){if(!l.ready)return;try{l.send(v)}catch{l.close()}}
   function sync(){
    if(!host||closed)return
-   let state={code:roomCode,n,goal,arena,people:members.map(({id,hero})=>({id,hero})),game,note:notice,manual:!online}
+   let state={code:roomCode,sport,n,goal,arena,people:members.map(({id,hero})=>({id,hero})),game,note:notice,manual:!online}
    receive({...state,host:true,id:members[0].id})
    for(let p of members)if(p.link)send(p.link,{...state,id:p.id})
   }
@@ -103,7 +103,7 @@ const RedeLucas=(()=>{
   }
   function startPeer(){
    if(closed)return
-   peer=new Peer(host?'lucas-volei9-'+roomCode:undefined,{config})
+   peer=new Peer(host?'lucas-jogos12-'+roomCode:undefined,{config})
    peer.on('error',e=>{
     if(closed)return
     if(host&&e.type==='unavailable-id'){peer.destroy();roomCode=code();startPeer();return}
@@ -115,7 +115,7 @@ const RedeLucas=(()=>{
    peer.on('open',()=>{
     if(closed)return
     if(host){clearTimeout(delay);sync()}
-    else if(!links.size)wire(peer.connect('lucas-volei9-'+roomCode,{serialization:'json',reliable:true}),false)
+    else if(!links.size)wire(peer.connect('lucas-jogos12-'+roomCode,{serialization:'json',reliable:true}),false)
    })
   }
   function begin(){
@@ -137,7 +137,7 @@ const RedeLucas=(()=>{
      if(game.phase!=='end'){
       let inputs={[members[0].id]:read(members[0].id)}
       for(let p of members.slice(1))inputs[p.id]=now-p.last<380?p.input:{manual:p.input?.manual}
-      while(dt>0){let d=Math.min(dt,1/90);Quadra.step(game,inputs,d);dt-=d}
+      while(dt>0){let d=Math.min(dt,1/90);Provas.step(game,inputs,d);dt-=d}
       if(now-last>=30||game.phase==='end'){last=now;sync()}
      }
     }else if(!host&&linked&&now-last>=25){last=now;for(let l of links)send(l,{keys:read(me)})}
@@ -147,8 +147,9 @@ const RedeLucas=(()=>{
    if(!host){if(op==='swap')for(let l of links)send(l,{swap:true});return}
    if(op==='swap')swap(members[0])
    if(op==='start'&&!game&&members.length>1){
-    notice='';game=Quadra.create(n,goal,arena,Object.fromEntries(members.map(p=>[p.id,p.hero])))
+    notice='';game=Provas.start(n,goal,arena,Object.fromEntries(members.map(p=>[p.id,p.hero])),sport)
    }
+   if(op==='next'&&game?.phase==='end'&&game.sport===4&&game.event<3)game=Provas.next(game)
    if(op==='stop')game=null
    sync()
   }

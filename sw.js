@@ -1,4 +1,4 @@
-const build=11
+const build=13
 const hashes={
  "assets/abertura.mp3": "8566d33cdcd56d92e59f694717990113a473cf9a0d771facc136cea71ef026d6",
  "assets/album1.webp": "224397ac202247c02692aa05067972d81e0e0f8f63e9923554fe17996175badf",
@@ -12,14 +12,16 @@ const hashes={
  "assets/laura.mp3": "892cd64247a7481706aa7283bd0debd3564f531d1deb3f7042e23e4959fe7f25",
  "assets/lucas.mp3": "f8906063b03ea0cfd4c58e693614bc06f7ab10db66f01fb44c1c2815105daee2",
  "assets/mundos.webp": "ef5e28c9ea1d6537e343b454ee094d6039c87f19bde43d9ec0afae459d98cc5e",
+ "assets/olimpiadas.mp3": "9eca12d25c30148ec7c703010b8e29ed0b6c162ba80a765f1b92604b6e0e9e1c",
  "icon-180.png": "fc1e26b85de42a44be06fe66c27380d262e961113bd4525c455541f4535ca62d",
  "icon-192.png": "d3991b6a7f6eea652483f114860faa2444c421c6ec0e3fff128e6e707dbc799d",
  "icon-512.png": "79e1e628097aa5f65124a69bb4cfeca5c0085812191287bc41584e320528a011",
- "index.html": "838c435724d51445cd02d720a80559687d80a716e6a6a420e21be0396ddb18ad",
- "manifest.json": "a83e70f5e5ecb1cf3cc9c640fee1a95b7c42fcc42c83c82ff2c8a361e442ddd9",
+ "index.html": "d3870020f6597b6e6df5277a5c129a3cb50feb999576088553d3e82b75d9fee3",
+ "manifest.json": "2563cf1ccc49b1cd9c65e13d50188cf95b0a2b9bdb0c42e92c4bd66b70b04c8a",
+ "provas.js": "2eff8a6b6ab8ff777b9f53c8743fbf77ccfa039d05bde308e56b4ffe37772044",
  "quadra.js": "d86bb214d605e4720acb8916be5804f7005d7f306bc45e0afd32859136a6c94e",
- "rede.js": "b78d237c71eafd711b2deb53b6d6dc670bf6bb9c2c4d2481ef4f7724db5d6a4d",
- "volei.js": "9f7348eaa494f358f699a191e1c20250c77788405c41bbfea3ff517f697e24e1"
+ "rede.js": "997ac03e764e2a61e8927f517073234166de36468f73f882fde8bac25bac9977",
+ "volei.js": "c56dd52538225553c93724ff55e73b8981335fb485c04c106f30a81b17199698"
 }
 const scope=self.registration.scope
 const prefix='lucas-game:'+scope+':'
