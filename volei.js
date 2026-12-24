@@ -1,12 +1,18 @@
 const Volei=(()=>{
  const venues=['Praia do Sol','Bosque Azul','Copa Lunar'],artIds=[6,9,42],team=['Azul','Coral'],inkTeam=['#208aff','#ed4f58']
  let n=3,goal=5,arena=0,hero=0,rival=1,mode=0,g=null,net=null,notice='',waiting=false,pressed={},taps={},seq=-1,paused=false,info=false
+ let breathing=true,strokes={}
+ try{breathing=localStorage.getItem('olimpRespirar')!=='off'}catch{}
+ function toggleAir(){
+  breathing=!breathing
+  try{localStorage.setItem('olimpRespirar',breathing?'on':'off')}catch{}
+ }
  const myId=()=>net?.id??0,clear=()=>{pressed={};taps={}}
 
  function homeV(){disconnect();clear();paused=info=false;g=null;notice='';go('volei')}
  function local(m){
   if(waiting)disconnect()
-  mode=m;g=Provas.start(n,goal,arena,m?{0:hero,1:rival}:{0:hero},sport);saved=false;seq=-1;clear();paused=false;go('volei')
+  strokes={};mode=m;g=Provas.start(n,goal,arena,m?{0:hero,1:rival}:{0:hero},sport,0,null,breathing);saved=false;seq=-1;clear();paused=false;go('volei')
  }
  const roster=['Lucas','Giovanna','Laura','Bento Peruchi','Pedro Peruchi']
  const manual=[false,false]
@@ -70,9 +76,9 @@ const Volei=(()=>{
    if(!/^[A-Z2-9]{5}$/.test(code)){notice='Digite os cinco caracteres da sala.';return}
   }
   waiting=true;notice='Conectando…';mode=2
-  room=RedeLucas({host,sport,code,manual,n,goal,arena,hero},packet=>{
+  room=RedeLucas({host,sport,breathing,code,manual,n,goal,arena,hero},packet=>{
    if(!net||packet.game)closeDialog()
-   if(!!g!==!!packet.game||g?.event!==packet.game?.event){saved=false;clear();paused=false;seq=-1}
+   if(!!g!==!!packet.game||g?.event!==packet.game?.event){strokes={};saved=false;clear();paused=false;seq=-1}
    sport=packet.sport;n=packet.n;goal=packet.goal;arena=packet.arena;g=packet.game;net=packet;info=waiting=false;notice=''
   },message=>{homeV();notice=message},controlsV)
   room.begin()
@@ -124,7 +130,7 @@ const Volei=(()=>{
   bg(net.arena)
   btn('‹ Sair',20,21,138,55,homeV,F)
   txt(net.manual?'WI-FI LOCAL':'SALA  '+net.code,576,62,56,Y,9)
-  txt(sport?sportNames[sport]+(sport===4?' • Campeonato':' • '+goal+' m'):venues[net.arena]+'    •    '+net.n+' × '+net.n+'    •    '+net.goal+' pontos',576,123,27,F,6)
+  txt(sport?sportNames[sport]+(sport===4?' • Campeonato':' • '+goal+' m')+([2,4].includes(sport)?(net.breathing?' • Com respiração':' • Sem respiração'):''):venues[net.arena]+'    •    '+net.n+' × '+net.n+'    •    '+net.goal+' pontos',576,123,27,F,6)
   for(let side=0;side<2;side++){
    let x=302+side*548
    panel(x-242,166,484,294,side?'#ffdbce':'#c7eeff')
@@ -155,7 +161,12 @@ const Volei=(()=>{
   btn('Entendi',426,518,300,58,()=>info=false,Y)
  }
  const mapKey={KeyQ:'a',KeyR:'c',KeyK:'a',KeyL:'c',KeyA:'l',KeyD:'r',KeyW:'u',KeyS:'d',Space:'h',KeyE:'j',ArrowLeft:'l',ArrowRight:'r',ArrowUp:'u',ArrowDown:'d',Enter:'h',ShiftRight:'j',ShiftLeft:'j'}
- function act(key,id,a){pressed[key]=[id,a];if('hjac'.includes(a))taps[id+a]=true}
+ function act(key,id,a){
+  if(g?.event===2&&g.phase==='live'&&!paused&&(a==='h'||a==='j')){
+   let v=strokes[id]??={arm:0,strokes:0},arm=a==='h'?1:2
+   if(v.arm!==arm){v.arm=arm;v.strokes++}
+  }
+  pressed[key]=[id,a];if('hjac'.includes(a))taps[id+a]=true}
  function key(k,down){
   if(dialogV)return
   if(!down){delete pressed[k];return}
@@ -174,6 +185,7 @@ const Volei=(()=>{
  function controlsV(id){
   let set=Object.values(pressed).filter(v=>v[0]===id).map(v=>v[1]),has=a=>set.includes(a)||!!taps[id+a]
   let k={x:+has('r')-has('l'),y:+has('d')-has('u'),hit:has('h'),jump:has('j'),high:has('a'),cut:has('c'),manual:manual[mode===1?id:0]}
+  if(g?.event===2)Object.assign(k,strokes[id]||{arm:0,strokes:0})
   for(let a of 'hjac')delete taps[id+a];return k
  }
  function pad(x,id){
@@ -384,6 +396,11 @@ const Volei=(()=>{
   txt(['','Distância da corrida','Distância na piscina','Distância do alvo','Pontos para vencer no vôlei'][sport],296,359,24)
   list.forEach((v,i)=>btn(v+(cup?' pts':' m'),76+i*152,388,138,54,()=>goal=v,v===goal?Y:F))
   let lines=[[],['Pule barreiras e lama.','Deslize sob as placas e use turbo.'],['Alterne as braçadas.','Respire e dê impulso na virada.'],['Cinco flechas por atleta.','Mire e solte na faixa verde.'],['Vôlei 3 × 3 • Corrida de 100 m','Natação de 100 m • Arco a 30 m']][sport]
+  if(sport===2||cup){
+   btn(breathing?'Com respiração':'Sem respiração',76,457,443,52,toggleAir,breathing?'#9bebcf':'#a5deff',24)
+   txt(cup?'Natação • 100 m   |   Arco • 30 m':'Alterne mais rápido para acelerar!',297,540,21,K,0,444)
+   return
+  }
   lines.forEach((v,i)=>txt(v,297,485+i*35,22,K,0,457))
  }
  function instructions(){
@@ -394,8 +411,8 @@ const Volei=(()=>{
    'Segure TURBO nas retas e solte para recuperar energia.',
    'J1   •   E pula, Q desliza e Espaço acelera.','J2   •   Shift pula, K desliza e Enter acelera.'],
    ['Use IMPULSO na largada e ao alcançar a borda a cada 50 m.',
-   'Alterne os braços com um toque a cada meio segundo.',
-   'Quando o fôlego cair, toque em RESPIRAR.',
+   'Alterne os braços. Quanto mais rápido tocar, mais rápido você nada.',
+   breathing?'Quando o fôlego cair, toque em RESPIRAR.':'Sem respiração, o fôlego nunca acaba.',
    'J1   •   Espaço e E para os braços. Q para respirar ou impulsionar.',
    'J2   •   Enter e Shift para os braços. K para respirar ou impulsionar.'],
    ['Mova a mira. O vento desvia a flecha para o lado indicado.',
@@ -469,7 +486,7 @@ const Volei=(()=>{
   btn('Sair',143,553,228,62,homeV,F)
   if(!net||net.host)btn(more?'Próxima • '+sportNames[g.event+1]:net?'Voltar à sala':'Jogar de novo',421,553,608,62,()=>{
    if(net)room.command(more?'next':'stop')
-   else if(more){clear();g=Provas.next(g);seq=-1;saved=false}
+   else if(more){clear();strokes={};g=Provas.next(g);seq=-1;saved=false}
    else local(mode)
   },Y,26)
   else txt('Aguardando o anfitrião',743,583,26,F,5)
@@ -514,10 +531,20 @@ const Volei=(()=>{
   }
   focus.forEach((id,i)=>{
    let p=g.players[id],x=mode===1?15+i*575:171,w=mode===1?548:810
-   box(x,507,w,29,K,8,0);box(x+4,511,(w-8)*p.stamina/100,21,p.stamina<27?'#f04f47':'#009960',6,0)
-   txt('J'+(id+1)+'  •  '+(swim?'Fôlego':'Turbo')+'   '+Math.ceil(p.stamina)+'%',x+w/2,522,18,F,3)
+   let showAir=swim&&g.breathing,velocity=swim?(p.done?0:p.pace).toFixed(1).replace('.',',')+' m/s':''
+   let meter=swim&&!showAir?Math.min(100,p.pace*8):p.stamina
+   box(x,507,w,29,K,8,0)
+   if(meter>0)box(x+4,511,(w-8)*meter/100,21,swim&&!showAir?'#277cd7':meter<27?'#f04f47':'#009960',6,0)
+   txt('J'+(id+1)+'  •  '+(swim?velocity+(showAir?'   •   Fôlego '+Math.ceil(p.stamina)+'%':''):'Turbo '+Math.ceil(meter)+'%'),x+w/2,522,18,F,3)
    let labels=swim?['BRAÇO E','BRAÇO D',p.turn||g.clock<.82?'IMPULSO':'RESPIRAR']:['TURBO','PULAR','DESLIZAR']
-   ;['h','j','a'].forEach((a,k)=>sportButton(id,a,labels[k]+'  '+(i?['Enter','Shift','K']:['Espaço','E','Q'])[k],x+k*(w+9)/3,548,(w-18)/3,78,[Y,'#92ecff','#9ff1bf'][k]))
+   ;['h','j','a'].forEach((a,k)=>{
+    if(swim&&!showAir&&k===2&&labels[k]==='RESPIRAR'){
+     box(x+k*(w+9)/3,548,(w-18)/3,78,'#143452',14,3)
+     txt(g.distance-p.meter<=50?'CHEGADA EM':'VIRADA EM',x+5*(w+9)/6-4,569,17,F)
+     txt(p.done?'Fim':Math.ceil(50-p.meter%50)+' m',x+5*(w+9)/6-4,600,24,Y)
+     return
+    }
+    sportButton(id,a,labels[k]+'  '+(i?['Enter','Shift','K']:['Espaço','E','Q'])[k],x+k*(w+9)/3,548,(w-18)/3,78,[Y,'#92ecff','#9ff1bf'][k])})
   })
  }
  function lineV(x,y,X,Z,col,w){path([x,y,X,Z],null,w,col)}
@@ -565,7 +592,7 @@ const Volei=(()=>{
   if(g.event===3)arrows();else lanes()
   time=tm
   txt(sportNames[g.event].toUpperCase()+'   •   '+g.distance+' m',556,40,34,Y,7,742)
-  txt(['','Pule a barreira e a lama. Deslize sob a placa.','Alterne os braços. Respire e use impulso nas viradas.','Mire com o direcional. Solte o disparo na faixa verde.'][g.event],567,84,22,F,5,822)
+  txt(['','Pule a barreira e a lama. Deslize sob a placa.',g.breathing?'Alterne rápido e respire quando o fôlego baixar.':'Alterne rápido e use impulso nas viradas.','Mire com o direcional. Solte o disparo na faixa verde.'][g.event],567,84,22,F,5,822)
   btn(net?'Opções':'Pausa',974,18,155,52,pauseV,F)
   if(g.event===1){
    let fin=g.players.filter(p=>p.done).sort((a,b)=>a.done-b.done)

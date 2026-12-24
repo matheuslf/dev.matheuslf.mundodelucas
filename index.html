@@ -1671,7 +1671,7 @@ async function installGame(){
  installEvent=null
  try{await event.prompt()}catch{}
 }
-const gameBuild=13
+const gameBuild=14
 let pendingBuild=false,refreshing=false,checking=false,lastCheck=0,updateStatus='',statusUntil=0
 const updateAvailable='serviceWorker' in navigator&&window.isSecureContext
 function refreshAtHome(){

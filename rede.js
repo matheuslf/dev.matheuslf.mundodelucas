@@ -20,7 +20,7 @@ const RedeLucas=(()=>{
  }
  function Room(settings,receive,fail,read){
   let peer,linked=false,closed=false,host=settings.host,online=!settings.manual,links=new Set(),timer,game=null,me=0,pending,notice='',delay
-  let {n,goal,arena,hero,sport=0}=settings
+  let {n,goal,arena,hero,sport=0,breathing=true}=settings
   let members=[{id:0,hero}],roomCode=host?code():settings.code
   function close(){
    if(closed)return
@@ -31,7 +31,7 @@ const RedeLucas=(()=>{
   function send(l,v){if(!l.ready)return;try{l.send(v)}catch{l.close()}}
   function sync(){
    if(!host||closed)return
-   let state={code:roomCode,sport,n,goal,arena,people:members.map(({id,hero})=>({id,hero})),game,note:notice,manual:!online}
+   let state={code:roomCode,sport,breathing,n,goal,arena,people:members.map(({id,hero})=>({id,hero})),game,note:notice,manual:!online}
    receive({...state,host:true,id:members[0].id})
    for(let p of members)if(p.link)send(p.link,{...state,id:p.id})
   }
@@ -68,7 +68,11 @@ const RedeLucas=(()=>{
    if(v.swap)swap(p)
    if(v.keys){
     let {x,y,jump,hit,manual,high,cut}=v.keys
-    p.input={x:[1,-1].includes(x)?x:0,y:[1,-1].includes(y)?y:0,jump:!!jump,hit:!!hit,manual:!!manual,high:!!high,cut:!!cut};p.last=performance.now()
+    p.input={x:[1,-1].includes(x)?x:0,y:[1,-1].includes(y)?y:0,jump:!!jump,hit:!!hit,manual:!!manual,high:!!high,cut:!!cut}
+    if(game?.event===2&&Number.isSafeInteger(v.keys.strokes)&&v.keys.strokes>=0&&[0,1,2].includes(v.keys.arm)){
+     p.input.strokes=v.keys.strokes;p.input.arm=v.keys.arm
+    }
+    p.last=performance.now()
    }
   }
   async function opened(l){
@@ -103,7 +107,7 @@ const RedeLucas=(()=>{
   }
   function startPeer(){
    if(closed)return
-   peer=new Peer(host?'lucas-jogos12-'+roomCode:undefined,{config})
+   peer=new Peer(host?'lucas-jogos14-'+roomCode:undefined,{config})
    peer.on('error',e=>{
     if(closed)return
     if(host&&e.type==='unavailable-id'){peer.destroy();roomCode=code();startPeer();return}
@@ -115,7 +119,7 @@ const RedeLucas=(()=>{
    peer.on('open',()=>{
     if(closed)return
     if(host){clearTimeout(delay);sync()}
-    else if(!links.size)wire(peer.connect('lucas-jogos12-'+roomCode,{serialization:'json',reliable:true}),false)
+    else if(!links.size)wire(peer.connect('lucas-jogos14-'+roomCode,{serialization:'json',reliable:true}),false)
    })
   }
   function begin(){
@@ -147,7 +151,8 @@ const RedeLucas=(()=>{
    if(!host){if(op==='swap')for(let l of links)send(l,{swap:true});return}
    if(op==='swap')swap(members[0])
    if(op==='start'&&!game&&members.length>1){
-    notice='';game=Provas.start(n,goal,arena,Object.fromEntries(members.map(p=>[p.id,p.hero])),sport)
+    for(let p of members)p.input={}
+    notice='';game=Provas.start(n,goal,arena,Object.fromEntries(members.map(p=>[p.id,p.hero])),sport,0,null,breathing)
    }
    if(op==='next'&&game?.phase==='end'&&game.sport===4&&game.event<3)game=Provas.next(game)
    if(op==='stop')game=null

@@ -3,19 +3,19 @@ const Provas=(()=>{
  const titles=['Vôlei','Corrida com obstáculos','Natação','Tiro com arco','Modo Olímpico']
  const limits=[[5,11,15],[100,200,400],[50,100,200],[15,30,45],[5,11,15]]
  const clip=(v,a,b)=>Math.max(a,Math.min(b,v))
- function start(n,goal,arena,humans,sport=0,stage=0,totals=null){
+ function start(n,goal,arena,humans,sport=0,stage=0,totals=null,breathing=true){
   const event=sport===4?stage:sport
   let g=Quadra.create(sport?3:n,goal,arena,humans)
-  Object.assign(g,{sport,event,totals:totals||g.players.map(()=>0),distance:sport===4?[5,100,100,30][event]:goal})
+  Object.assign(g,{sport,event,breathing,totals:totals||g.players.map(()=>0),distance:sport===4?[5,100,100,30][event]:goal})
   if(!event)return g
   g.phase='ready';g.clock=-3;g.seq=0;g.barriers=[]
   for(let x=15,i=0;x<g.distance-5;x+=13+(i++%3)*2)g.barriers.push({x,type:[0,1,2,0,2,1][i%6]})
   for(let p of g.players)Object.assign(p,{meter:0,stamina:100,done:0,pace:0,low:0,boost:false,slow:0,idx:0,accuracy:.65+Math.random()*.3,
-    next:0,lastStroke:0,hand:0,turn:0,dive:0,good:0,score:0,shots:[],ax:0,ay:0,power:0,wait:0,record:0,prev:{}})
+    next:0,drive:0,strokeCount:0,lastStroke:0,hand:0,turn:0,dive:0,good:0,score:0,shots:[],ax:0,ay:0,power:0,wait:0,record:0,prev:{}})
   return g
  }
  function next(g){
-  return start(3,g.goal,g.arena,Object.fromEntries(g.players.filter(p=>!p.cpu).map(p=>[p.id,p.hero])),4,g.event+1,g.totals)
+  return start(3,g.goal,g.arena,Object.fromEntries(g.players.filter(p=>!p.cpu).map(p=>[p.id,p.hero])),4,g.event+1,g.totals,g.breathing)
  }
  function finish(g){
   if(g.rank)return
@@ -49,25 +49,33 @@ const Provas=(()=>{
   if(p.cpu){
    a={}
    if(g.clock>=p.next){
-    a=p.turn||p.stamina<29||!p.hand?{high:true}:p.hand===1?{jump:true}:{hit:true}
-    p.next=g.clock+.6-.26*p.accuracy+Math.random()*.1
+    a=p.turn||g.breathing&&p.stamina<26||!p.hand&&g.clock<.2?{high:true}:p.hand===1?{jump:true}:{hit:true}
+    p.next=g.clock+.64-.31*p.accuracy+Math.random()*.085
    }
   }
-  const pulse=a.high&&!p.prev.high,hand=a.hit&&!p.prev.hit?1:a.jump&&!p.prev.jump?2:0
-  if((pulse||hand&&p.turn)&&!p.dive){
-   if(p.turn||g.clock<.82&&!p.dive){p.pace=8.7;p.dive=.82;p.turn=0;p.good=.45}
-   else if(pulse){p.stamina=Math.min(100,p.stamina+55);p.pace*=.88}
+  // O contador preserva toques rápidos entre quadros e pacotes de rede.
+  let count=0,hand=0
+  if(Number.isSafeInteger(a.strokes)){
+   count=clip(a.strokes-p.strokeCount,0,12)
+   p.strokeCount=Math.max(p.strokeCount,a.strokes)
+   hand=a.arm
+  }else{
+   hand=a.hit&&!p.prev.hit?1:a.jump&&!p.prev.jump?2:0
+   if(hand&&hand!==p.hand)count=1
   }
-  if(hand&&!p.turn&&g.clock-p.lastStroke>.19){
-   let rhythm=hand!==p.hand&&g.clock-p.lastStroke>=.29&&g.clock-p.lastStroke<.75
-   if(hand!==p.hand&&p.stamina>0){
-    p.pace=Math.min(7,p.pace+(rhythm?1.85:1.07));p.stamina=Math.max(0,p.stamina-9)
-    if(rhythm)p.good=.25
-   }else p.pace*=.82
-   p.hand=hand;p.lastStroke=g.clock
+  if(a.high&&!p.prev.high&&!p.dive){
+   if(p.turn||g.clock<.82){p.dive=.82;p.turn=0;p.good=.45}
+   else if(g.breathing){p.stamina=Math.min(100,p.stamina+59);p.drive*=.87}
   }
-  if(g.clock>.4&&!p.hand&&p.cpu)p.hand=2
-  p.prev=a;p.pace=Math.max(1.7,p.pace-dt*3.35)
+  p.prev=a
+  p.drive*=Math.exp(-1.3*dt)
+  if(count){
+   p.drive+=1.3*count;p.lastStroke=g.clock;p.hand=hand;p.good=.16
+  }
+  if(g.breathing)p.stamina=Math.max(0,p.stamina-dt*(4+23*p.drive/(p.drive+4)))
+  else p.stamina=100
+  const speed=1.7+11*p.drive/(4+p.drive)*(p.stamina>0?1:.22)
+  p.pace=Math.max(speed,p.dive?8.7+p.dive:0)
   let lap=Math.floor(p.meter/50)
   p.meter+=p.pace*dt
   if(Math.floor(p.meter/50)>lap&&p.meter<g.distance){p.turn=1.18;p.pace=1.05;p.stamina=Math.min(100,p.stamina+22)}
