@@ -8,6 +8,9 @@
 <link rel="icon" href="./icon-192.png">
 <style>*{margin:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}html,body{width:100%;height:100%;overflow:hidden;background:#10132a}canvas{position:fixed;left:50%;top:50%;outline:none;display:block}</style>
 <canvas width="1152" height="648" tabindex="0" aria-label="O Fantástico Mundo de Lucas. Enter para jogar. Setas para andar, espaço para pular, 1 a 3 para trocar e E para usar o poder."></canvas>
+<script src="./quadra.js"></script>
+<script src="./rede.js"></script>
+<script src="./volei.js"></script>
 <script>
 const cv=document.querySelector('canvas'),c=cv.getContext('2d'),W=1152,H=648,K='#17142a',Y='#ffda32',B='#24ceef',P='#ff6094',F='#fffaf0',V='#b482ff',pi=Math.PI,s=Math.sin,co=Math.cos,abs=Math.abs,clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 let art=new Image,cover=new Image;cover.src='./assets/capa.webp';art.src='./assets/atlas1.webp'
@@ -40,8 +43,8 @@ function shade(){box(-margin,-verticalPad,viewWidth,viewHeight,'#121233aa',0,0)}
 function cone(x,y,a=1){at(x,y,-.14,a);path([-12,1,12,1,0,28],'#ffb14b');path([-6,7,5,13,0,18],null,1.6,'#a45d2e');oval(0,-6,15,14,P);box(-16,-4,32,9,'#ff91b6',5,2);oval(-5,-11,4,2,F,0);end()}
 function pen(x,y,a=1){at(x,y,.61,a);box(-7,-20,14,36,Y,2);box(-7,-25,14,10,P,3);path([-7,15,7,15,0,28],'#ffcd91');path([-2,23,2,23,0,28],K);path([-2,-10,-2,11],null,2,F);end()}
 function page(x,y,a=1){at(x,y,.12*s(t*3),a);box(-24,-31,48,62,F,2);for(let j=-20;j<28;j+=10){oval(-18,j,2,2,K,0);path([-12,j,16,j],null,1.5,'#6cc5ff')}star(3,0,16);end()}
-function kid(i,x,y,a=1,dir=1,run=0,air=false,spin=0,climb=false){
-let skin=i==2?'#ecac7c':'#ffbf87',hair=['#773d25','#bc712a','#432422'][i],shirt=colors[i],q=run?s(time*17):0,bob=run?abs(q)*4:s(t*4)*1.4
+function kid(i,x,y,a=1,dir=1,run=0,air=false,spin=0,climb=false,attack=null,uniform=null){
+let skin=i==2?'#ecac7c':'#ffbf87',hair=['#773d25','#bc712a','#432422','#412622','#ffda78'][i],shirt=i===3?'#15dca0':i===4?'#ffbf10':uniform||colors[i],q=run?s(time*17):0,bob=run?abs(q)*4:s(t*4)*1.4
 at(x,y-43*a,spin*dir,a*dir,a);c.translate(0,43)
 function limb(x,y,X,Y,w,f){path([x,y,X,Y],null,w+4,K);path([x,y,X,Y],null,w,f)}
 for(let k of [-1,1]){
@@ -52,12 +55,35 @@ c.translate(0,-bob)
 if(i==2){for(let j=0;j<11;j++)oval(-11+21*co(j*.57),-48+22*s(j*.57),12,12,hair,2);oval(-11,-47,26,26,hair,0)}
 if(i==1){at(-17,-76,.18+q*.14);curve([-3,1,-30,-6,-28,32],19,K);curve([-3,1,-30,-6,-28,32],14,hair);end()}
 for(let k of [-1,1]){let dx=spin?16*k:climb?20:air?25*k:17*k-q*10*k,dy=spin?-72:climb?-47+k*q*10:air?-54:-24+k*q*8
+if(attack){dx=33*k;dy=-89}
 limb(k*9,-38,dx,dy,7,i?skin:shirt);oval(dx,dy,5,5,skin,2)}
-box(-13,-30,26,12,i?'#6bacd9':'#8891b3',4,2)
+box(-13,-30,26,12,i>=3?K:i?'#6bacd9':'#8891b3',4,2)
 box(-14,-47,29,23,shirt,7,2.5);if(i==2)path([-11,-33,12,-33,23,-21,0,-17,-22,-21],V,2)
-star(3,-34,8,i==0?Y:F,5,.52,1.3)
+if(i===3){
+ // Bento • T-rex com crista e dentes claros
+ at(0,-32)
+ path([-10,5,-12,1,-8,1,-11,-3,-6,-3,-7,-7,-1,-5],Y,1.1,K)
+ path([-10,6,-5,-5,-1,-7,8,-6,11,-4,11,0,2,0,6,3,10,3,9,5,4,5,-1,2,-2,6],K,.8)
+ oval(0,-3.6,1.65,1.65,Y,0)
+ oval(8,-3,.75,.75,F,0)
+ path([3,-.7,5,1.5,6,-.7,8,1.5,9,-.7],F,0)
+ end()
+}else if(i===4){
+box(-13,-33,27,5,F,0,0);box(-13,-28,27,4,K,1,0)
+path([-4,-46,1,-41,6,-46],null,2,K)
+path([4,-39,11,-39,8,-33],F,1.4,K)
+path([-13,-40,-13,-34],null,3,K)
+}else star(3,-34,8,i==0?Y:F,5,.52,1.3)
 at(0,-65,q*.05)
 oval(0,-2,27,25,hair);oval(3,3,24,22,skin,2.5);oval(-19,7,6,7,skin,2);oval(-16,6,4,7,skin,0)
+if(i===3){
+ path([-24,6,-30,-9,-23,-21,-10,-29,5,-28,23,-20,29,-8,25,3,17,-7,18,-1,6,-12,9,-3,-3,-8,-8,-15,-10,-6,-19,-3],hair,2.4)
+ curve([-18,-16,-8,-26,8,-20],2.8,'#84503d')
+}else if(i===4){
+ path([-24,4,-27,-12,-21,-23,-11,-30,-12,-24,1,-32,15,-30,13,-26,23,-26,30,-14,25,4,20,-10,6,-14,9,-9,-6,-13,-17,-8],hair,2.4)
+ curve([-17,-18,0,-27,15,-20],3,'#fff3b0')
+ path([-15,-12,-6,-21,-7,-15,3,-22],null,2,'#db9630')
+}
 if(!i){path([-25,4,-29,-10,-35,-16,-21,-15,-24,-26,-14,-23,-7,-33,-5,-25,11,-32,8,-26,25,-28,20,-22,32,-16,26,-15,30,-6,17,-10,9,-6,11,-13,-5,-5,-3,-12,-16,-2,-17,5],hair,2.5);curve([-21,-16,-12,-22,1,-20],3,'#bb6833')}
 if(i==1){curve([-22,0,-5,-3,2,-17],5,hair);for(let k of [-1,1])oval(-15+k*9,-22,9,7,P,2);oval(-15,-22,5,5,P,2)}
 if(i==2)for(let j=-2;j<=2;j++)star(j*10,-21+j*j*1.7,7,Y,6,.68,1.5)
@@ -1655,7 +1681,7 @@ if('serviceWorker' in navigator&&window.isSecureContext){
  }).then(()=>offlineLabel='Pronto para jogar offline').catch(()=>offlineLabel='Offline indisponível')
 }else offlineLabel='Modo online'
 function installPanel(){
- let y=fsFail&&!full()?316:243
+ let y=installEvent&&!installedGame()?525:592
  if(installEvent&&!installedGame()){
   btn('Instalar jogo',912,y,217,53,installGame,Y,23)
   y+=67
@@ -1669,9 +1695,17 @@ function home(){
 if(cover.naturalWidth)c.drawImage(cover,0,0,W,H);if(!installedGame())fullButton()
 for(let j of [0,1,2,3]){at([42,392,719,1064][j],[62,391,52,140][j],t+j);star(0,0,12+5*s(t*3+j),F,4,.32,2);end()}
 if(!(needsTap&&opening.paused&&themeEnabled&&!muted)){
-at(0,s(t*3)*3);btn('Livro de Lucas',39,410,351,48,chapters,Y,27);end()
-btn('Quebra-cabeças da Giovanna',39,469,351,48,gallery,'#ff98c5',23)
-btn('Pinturas da Laura',39,528,351,48,paintGallery,'#bfa2ff',25)
+btn('Livro de Lucas',28,422,452,57,chapters,Y,29)
+function duo(x,title,who,fn,col){
+ let y=492-(mx>x&&mx<x+220&&my>492&&my<549?3:0)
+ panel(x,y,220,57,y===492?col:'#fff49e')
+ txt(title,x+110,y+18,22,K,.6,206);txt(who,x+110,y+41,19,K,.5,206)
+ buttons.push({x,y:492,w:220,h:57,fn})
+}
+duo(28,'Quebra-cabeças','da Giovanna',gallery,'#ff98c5')
+duo(260,'Pinturas','da Laura',paintGallery,'#bfa2ff')
+btn('Corrida Infinita',28,562,220,57,raceMenu,'#66f0c1',23)
+btn('Vôlei do Lucas',260,562,220,57,Volei.open,'#ffb251',23)
 }
 if(needsTap&&opening.paused&&themeEnabled&&!muted){
  box(217,556,718,70,K,20,4,F)
@@ -1679,7 +1713,7 @@ if(needsTap&&opening.paused&&themeEnabled&&!muted){
  return
 }
 btn(opening.paused?'♫  Ouvir música':'Ⅱ  Pausar música',891,23,238,54,switchOpening,F,23)
-btn('Corrida Infinita',39,587,351,48,raceMenu,'#66f0c1',26)
+
 installPanel();btn('Ajuda',952,fsFail&&!full()?250:177,177,48,help,F,23)
 }
 let lastCompleted=-1
@@ -1750,7 +1784,7 @@ if((margin||verticalPad)&&['home','help','chapters','end'].includes(screen)){bac
 c.lineJoin=c.lineCap='round';c.fillStyle=B;c.fillRect(0,0,W,H)
 if(screen=='play')while(d>0&&screen=='play'){let a=Math.min(d,1/120);update(a);d-=a}
 else ttl-=d
-if(screen.startsWith('run'))raceView(d);else if(screen==='atelier')atelier();else if(screen==='paint')painting();else if(screen==='album')albumView();else if(screen==='puzzle')puzzleView();else if(screen=='home'){p=null;home()}else if(screen=='chapters')map();else if(screen=='help')guide();else if(screen=='end')ending();else{scene();({music:melody,intro,play:hud,pause:pauseView,quiz:quizView,won:results})[screen]()}
+if(screen==='volei')Volei.draw(d);else if(screen.startsWith('run'))raceView(d);else if(screen==='atelier')atelier();else if(screen==='paint')painting();else if(screen==='album')albumView();else if(screen==='puzzle')puzzleView();else if(screen=='home'){p=null;home()}else if(screen=='chapters')map();else if(screen=='help')guide();else if(screen=='end')ending();else{scene();({music:melody,intro,play:hud,pause:pauseView,quiz:quizView,won:results})[screen]()}
 cv.style.cursor=hit()?'pointer':'default';requestAnimationFrame(frame)}
 function hit(){return buttons.find(v=>mx>=v.x&&my>=v.y&&mx<=v.x+v.w&&my<=v.y+v.h)}
 let margin=0,verticalPad=0,rotated=false,viewWidth=W,viewHeight=H,asked=false,fsFail=false
@@ -1825,6 +1859,7 @@ cv.onpointermove=e=>{
 cv.onpointerdown=e=>{
  e.preventDefault();pointer(e);wake();if(e.pointerType==='touch')touch=true
  try{cv.setPointerCapture(e.pointerId)}catch{}
+ if(screen==='volei'&&Volei.down(e))return
  if(screen==='play'){
  fingers.add(e.pointerId)
  let k=touchHit();if(k){press(e.pointerId,k);return}
@@ -1841,7 +1876,7 @@ cv.onpointerdown=e=>{
  sound([520],.046);a.fn()
 }
 let fsTap=null
-function release(e){if(swiping?.id===e.pointerId)swiping=null;paintRelease(e,true);if(dragJ?.id===e.pointerId)dragJ=null;delete held[e.pointerId];fingers.delete(e.pointerId);if(fsTap===e.pointerId)fsTap=null}
+function release(e){Volei.up(e);if(swiping?.id===e.pointerId)swiping=null;paintRelease(e,true);if(dragJ?.id===e.pointerId)dragJ=null;delete held[e.pointerId];fingers.delete(e.pointerId);if(fsTap===e.pointerId)fsTap=null}
 cv.onpointerup=e=>{if(swiping?.id===e.pointerId){pointer(e);raceSwipe(e)}
  if(screen==='paint'&&artPointers.has(e.pointerId)){pointer(e);paintMove(e);paintRelease(e)}
  if(screen==='puzzle'&&dragJ?.id===e.pointerId){pointer(e);if(mx<boardX+bw+10&&mx>=boardX-10&&my>=boardY-10&&my<=boardY+bh+10)fitJ(dragJ.i,mx,my);dragJ=null}
@@ -1853,6 +1888,7 @@ cv.oncontextmenu=e=>e.preventDefault()
 const controls={ArrowRight:'r',KeyD:'r',KeyA:'l',ArrowLeft:'l'}
 onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;wake();let k=e.code,j=Number(e.key)-1;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault()
 if(e.repeat)return;if(k==='KeyF')return fullscreen();if(unlockTheme())return
+if(screen==='volei')return Volei.key(k,true)
 if(screen==='home'&&(k==='KeyM'||k==='Space'))return switchOpening()
 if(modeTrack&&k==='KeyM')return toggleModeSong()
 if(screen.startsWith('run'))return raceKey(k,j)
@@ -1872,8 +1908,8 @@ if(screen!='play')return
 if(['Space','ArrowUp','KeyW'].includes(k))keys.j=true; if(controls[k])keys[controls[k]]=true
 if(['Space','ArrowUp','KeyW'].includes(k))p.buffer=.29
 if(k=='KeyE'||k=='KeyX')power()}
-onkeyup=e=>{if(['Space','ArrowUp','KeyW'].includes(e.code))keys.j=false;keys[controls[e.code]]=false}
-onblur=()=>{if(screen==='running')racePause();finishStroke();dragJ=null;fingers.clear();held={};keys={};if(screen=='play'&&document.hidden)pause()}
+onkeyup=e=>{Volei.key(e.code,false);if(['Space','ArrowUp','KeyW'].includes(e.code))keys.j=false;keys[controls[e.code]]=false}
+onblur=()=>{Volei.blur();if(screen==='running')racePause();finishStroke();dragJ=null;fingers.clear();held={};keys={};if(screen=='play'&&document.hidden)pause()}
 playOpening()
 requestAnimationFrame(frame)
 </script></html>
