@@ -1670,15 +1670,64 @@ async function installGame(){
  installEvent=null
  try{await event.prompt()}catch{}
 }
-if('serviceWorker' in navigator&&window.isSecureContext){
- navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
-  const watch=worker=>worker?.addEventListener('statechange',()=>{
-   if(worker.state==='redundant'&&!reg.active)offlineLabel='Offline indisponível'
-  })
+const gameBuild=11
+let pendingBuild=false,refreshing=false,checking=false,lastCheck=0,updateStatus='',statusUntil=0
+const updateAvailable='serviceWorker' in navigator&&window.isSecureContext
+function refreshAtHome(){
+ if(pendingBuild&&!refreshing&&screen==='home'&&!document.hidden){
+  refreshing=true
+  location.reload()
+ }
+}
+function statusUpdate(message){
+ updateStatus=message;statusUntil=Date.now()+5500
+}
+function checkBuild(){
+ navigator.serviceWorker.controller?.postMessage('GAME_VERSION')
+}
+async function checkUpdate(force=false){
+ if(!updateAvailable||checking||pendingBuild)return
+ if(!force&&Date.now()-lastCheck<30000)return
+ if(!navigator.onLine){if(force)statusUpdate('Sem conexão');return}
+ lastCheck=Date.now();checking=true
+ if(force)statusUpdate('Verificando…')
+ try{
+  checkBuild()
+  const reg=await navigator.serviceWorker.getRegistration()
+  if(!reg)throw Error()
+  if(!reg.installing)await reg.update()
+  if(force&&!reg.installing&&!reg.waiting&&!pendingBuild)statusUpdate('Sem novidades')
+  checkBuild()
+ }catch{if(force)statusUpdate('Tente novamente')}
+ finally{checking=false}
+}
+if(updateAvailable){
+ const sw=navigator.serviceWorker
+ sw.addEventListener('message',e=>{
+  if(e.source!==sw.controller||e.data?.type!=='GAME_VERSION')return
+  if(e.data.build>gameBuild){pendingBuild=true;refreshAtHome()}
+  else offlineLabel='Pronto offline'
+ })
+ sw.addEventListener('controllerchange',checkBuild)
+ sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  const watch=worker=>{
+   if(!worker)return
+   offlineLabel='Atualizando…';statusUntil=0
+   worker.addEventListener('statechange',()=>{
+    if(worker.state==='redundant'){offlineLabel=reg.active?'Pronto offline':'Offline indisponível';statusUpdate('Tente novamente')}
+    if(worker.state==='activated')checkBuild()
+   })
+  }
   watch(reg.installing)
   reg.addEventListener('updatefound',()=>watch(reg.installing))
-  return navigator.serviceWorker.ready
- }).then(()=>offlineLabel='Pronto para jogar offline').catch(()=>offlineLabel='Offline indisponível')
+  sw.ready.then(()=>{checkBuild();if(!reg.installing)offlineLabel='Pronto offline'})
+  checkUpdate()
+ }).catch(()=>offlineLabel='Offline indisponível')
+ function resumeGame(){if(!document.hidden){checkBuild();refreshAtHome();checkUpdate()}}
+ document.addEventListener('visibilitychange',resumeGame)
+ window.addEventListener('pageshow',resumeGame)
+ window.addEventListener('online',()=>checkUpdate(true))
+ setInterval(()=>{if(!document.hidden&&screen==='home')checkUpdate()},180000)
 }else offlineLabel='Modo online'
 function installPanel(){
  let y=installEvent&&!installedGame()?525:592
@@ -1687,11 +1736,17 @@ function installPanel(){
   y+=67
  }
  if(needsTap&&opening.paused&&themeEnabled&&!muted)return
- box(855,y,274,38,'#10132ae8',14,2)
- txt(offlineLabel,992,y+19,19,F,0,258)
+ let label=pendingBuild?'Abrindo…':Date.now()<statusUntil?updateStatus:offlineLabel
+ if(updateAvailable){
+  box(846,582,283,52,K,14,2)
+  txt('v'+gameBuild+' • '+label,987,595,16,F,0,268)
+  txt('Atualizar jogo',987,618,21,Y,0,265)
+  buttons.push({x:846,y:582,w:283,h:52,fn:()=>checkUpdate(true)})
+ }else txt('v'+gameBuild+' • '+label,992,609,20,F,4,273)
 }
 
 function home(){
+refreshAtHome()
 if(cover.naturalWidth)c.drawImage(cover,0,0,W,H);if(!installedGame())fullButton()
 for(let j of [0,1,2,3]){at([42,392,719,1064][j],[62,391,52,140][j],t+j);star(0,0,12+5*s(t*3+j),F,4,.32,2);end()}
 if(!(needsTap&&opening.paused&&themeEnabled&&!muted)){
