@@ -1671,7 +1671,7 @@ async function installGame(){
  installEvent=null
  try{await event.prompt()}catch{}
 }
-const gameBuild=14
+const gameBuild=15
 let pendingBuild=false,refreshing=false,checking=false,lastCheck=0,updateStatus='',statusUntil=0
 const updateAvailable='serviceWorker' in navigator&&window.isSecureContext
 function refreshAtHome(){
@@ -1761,8 +1761,7 @@ function duo(x,title,who,fn,col){
 duo(28,'Quebra-cabeças','da Giovanna',gallery,'#ff98c5')
 duo(260,'Pinturas','da Laura',paintGallery,'#bfa2ff')
 btn('Corrida Infinita',28,562,220,57,raceMenu,'#66f0c1',23)
-duoGold()
-function duoGold(){let y=562;panel(260,y,220,57,'#ffb251');txt('Olimpíadas',370,y+18,22,K,.6);txt('do Lucas',370,y+41,19,K,.5);buttons.push({x:260,y,w:220,h:57,fn:Volei.open})}
+btn('Olímpiadas',260,562,220,57,Volei.open,'#ffb251',23)
 }
 if(needsTap&&opening.paused&&themeEnabled&&!muted){
  box(217,556,718,70,K,20,4,F)

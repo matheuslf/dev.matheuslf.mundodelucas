@@ -1,4 +1,4 @@
-const build=14
+const build=15
 const hashes={
  "assets/abertura.mp3": "8566d33cdcd56d92e59f694717990113a473cf9a0d771facc136cea71ef026d6",
  "assets/album1.webp": "224397ac202247c02692aa05067972d81e0e0f8f63e9923554fe17996175badf",
@@ -16,12 +16,12 @@ const hashes={
  "icon-180.png": "fc1e26b85de42a44be06fe66c27380d262e961113bd4525c455541f4535ca62d",
  "icon-192.png": "d3991b6a7f6eea652483f114860faa2444c421c6ec0e3fff128e6e707dbc799d",
  "icon-512.png": "79e1e628097aa5f65124a69bb4cfeca5c0085812191287bc41584e320528a011",
- "index.html": "08fb8ff9eb92476e487f0c5f64c5f38b2b5e771e342400c0a72be60cb7f55b78",
+ "index.html": "58287a71726663cf50190842c6e538999a0c33e539632da2052edae8b283dc7d",
  "manifest.json": "2563cf1ccc49b1cd9c65e13d50188cf95b0a2b9bdb0c42e92c4bd66b70b04c8a",
- "provas.js": "01af9c2a13e6a38254e8d83829df23b1c025a557e96ac0b88e3783e3f5c7eb0d",
+ "provas.js": "aacbbb7ff76113107dca264d9c29f06890f6a3900cc97dc0a3ea68b7cfd78763",
  "quadra.js": "d86bb214d605e4720acb8916be5804f7005d7f306bc45e0afd32859136a6c94e",
  "rede.js": "97012ae8219f522a3135bf5dfe8ec4b45532568ecc4a899738da35afe58f8223",
- "volei.js": "a57b43915b48e957bdaf590ed1b8b6e7d26d9f4b34528c74ca254a9651a644d3"
+ "volei.js": "84cfc39cd4abd05ebb30a05fe022155eb43e44cc5bd782862b24874495b9efb3"
 }
 const scope=self.registration.scope
 const prefix='lucas-game:'+scope+':'

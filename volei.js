@@ -363,9 +363,13 @@ const Volei=(()=>{
   kid(p.hero,0,32,.69)
   end()
   path([-58,1,-30,0,-13,3,8,0,33,2,49,0],null,5,F)
-  let a=stroke
-  path([-17,-3,-24+18*co(a),-13-14*s(a),-22+33*co(a),-3-14*s(a)],null,10,K)
-  path([-17,-3,-24+18*co(a),-13-14*s(a),-22+33*co(a),-3-14*s(a)],null,6,'#ffbc85')
+  // No referencial do nadador, a mão avança por cima e volta pela água.
+  const front=co(stroke),rise=-s(stroke)
+  const arm=[-15,-4,-12+29*front,-4-(rise>0?28:11)*rise,
+    -5+47*front,-2-(rise>0?22:12)*rise]
+  path(arm,null,10,K)
+  path(arm,null,6,'#ffbc85')
+  oval(arm[4],arm[5],5,4,'#ffbc85',1.6)
   oval(27,1,9,3,F,0)
   end()
  }
@@ -509,7 +513,7 @@ const Volei=(()=>{
     for(let j=0;j<22;j++)path([j*57+8*s(t*3+j),y-18,j*57+28,y-19],null,3,'#ffffff4a')
     for(let j=0;j<46;j++)box(107+j*23,y+11,21,7,j%4<2?F:'#ff434d',3,1)
     for(let X of [105,1116])box(X,y-49,9,66,F,0,1)
-    swimmer(p,x,y+(p.dive?8:0),.79,dir,p.hand*3.14+Math.min(1,(g.clock-p.lastStroke)*2.6)*pi)
+    swimmer(p,x,y+(p.dive?8:0),.79,dir,p.armPhase||0)
     if(p.turn)txt('VIRADA!',x-dir*105,y-17,20,Y,5)
    }else{
     box(0,y-47,W,64,p.id%2?'#c85434':'#e76b40',0,0);lineV(0,y+16,W,y+16,F,3)

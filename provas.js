@@ -11,7 +11,7 @@ const Provas=(()=>{
   g.phase='ready';g.clock=-3;g.seq=0;g.barriers=[]
   for(let x=15,i=0;x<g.distance-5;x+=13+(i++%3)*2)g.barriers.push({x,type:[0,1,2,0,2,1][i%6]})
   for(let p of g.players)Object.assign(p,{meter:0,stamina:100,done:0,pace:0,low:0,boost:false,slow:0,idx:0,accuracy:.65+Math.random()*.3,
-    next:0,drive:0,strokeCount:0,lastStroke:0,hand:0,turn:0,dive:0,good:0,score:0,shots:[],ax:0,ay:0,power:0,wait:0,record:0,prev:{}})
+    next:0,drive:0,armPhase:Math.PI,armTravel:0,strokeCount:0,lastStroke:0,hand:0,turn:0,dive:0,good:0,score:0,shots:[],ax:0,ay:0,power:0,wait:0,record:0,prev:{}})
   return g
  }
  function next(g){
@@ -72,6 +72,11 @@ const Provas=(()=>{
   if(count){
    p.drive+=1.3*count;p.lastStroke=g.clock;p.hand=hand;p.good=.16
   }
+  // Avanço contínuo do braço sem inverter o arco nos toques rápidos.
+  p.armTravel=Math.min(2*Math.PI,p.armTravel+count*Math.PI)
+  const angle=Math.min(p.armTravel,dt*(7+2*p.drive))
+  p.armPhase=(p.armPhase+angle)%(2*Math.PI)
+  p.armTravel-=angle
   if(g.breathing)p.stamina=Math.max(0,p.stamina-dt*(4+23*p.drive/(p.drive+4)))
   else p.stamina=100
   const speed=1.7+11*p.drive/(4+p.drive)*(p.stamina>0?1:.22)
