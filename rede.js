@@ -68,7 +68,8 @@ const RedeLucas=(()=>{
    if(v.swap)swap(p)
    if(v.keys){
     let {x,y,jump,hit,manual,high,cut}=v.keys
-    p.input={x:[1,-1].includes(x)?x:0,y:[1,-1].includes(y)?y:0,jump:!!jump,hit:!!hit,manual:!!manual,high:!!high,cut:!!cut}
+    const axis=a=>Number.isFinite(a)&&Math.abs(a)<=1&&(game?.event===0||Math.abs(a)===1)?a:0
+    p.input={x:axis(x),y:axis(y),jump:!!jump,hit:!!hit,manual:!!manual,high:!!high,cut:!!cut}
     if(game?.event===2&&Number.isSafeInteger(v.keys.strokes)&&v.keys.strokes>=0&&[0,1,2].includes(v.keys.arm)){
      p.input.strokes=v.keys.strokes;p.input.arm=v.keys.arm
     }

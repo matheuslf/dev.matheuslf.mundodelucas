@@ -7,7 +7,8 @@ const Volei=(()=>{
   breathing=!breathing
   try{localStorage.setItem('olimpRespirar',breathing?'on':'off')}catch{}
  }
- const myId=()=>net?.id??0,clear=()=>{pressed={};taps={}}
+ const sticks=new Map()
+ const myId=()=>net?.id??0,clear=()=>{pressed={};taps={};sticks.clear()}
 
  function homeV(){disconnect();clear();paused=info=false;g=null;notice='';go('volei')}
  function local(m){
@@ -185,8 +186,39 @@ const Volei=(()=>{
  function controlsV(id){
   let set=Object.values(pressed).filter(v=>v[0]===id).map(v=>v[1]),has=a=>set.includes(a)||!!taps[id+a]
   let k={x:+has('r')-has('l'),y:+has('d')-has('u'),hit:has('h'),jump:has('j'),high:has('a'),cut:has('c'),manual:manual[mode===1?id:0]}
+  const stick=sticks.get(id)
+  if(g?.event===0&&stick&&(stick.x||stick.y)){k.x=stick.x;k.y=stick.y}
   if(g?.event===2)Object.assign(k,strokes[id]||{arm:0,strokes:0})
   for(let a of 'hjac')delete taps[id+a];return k
+ }
+ function move(e){
+  for(const j of sticks.values())if(j.pointer===e.pointerId){
+   const dx=mx-j.cx,dy=my-j.cy,r=Math.hypot(dx,dy)
+   const strength=Math.min(1,Math.max(0,(r-8)/45))
+   j.x=dx/(r||1)*strength;j.y=dy/(r||1)*strength
+   return true
+  }
+  return false
+ }
+ function up(e){
+  delete pressed[e.pointerId]
+  for(const [id,j] of sticks)if(j.pointer===e.pointerId)sticks.delete(id)
+ }
+ function joystick(cx,cy,id){
+  const j=sticks.get(id),x=cx+48*(j?.x||0),y=cy+48*(j?.y||0)
+  buttons.push({x:cx-89,y:cy-89,w:178,h:178,id,stick:true,cx,cy})
+  oval(cx,cy+5,79,79,'#16132999',0)
+  oval(cx,cy,79,79,'#fff9e8db',4)
+  oval(cx,cy,70,70,'#243252bf',3)
+  for(let i=0;i<4;i++){
+   at(cx,cy,i*pi/2)
+   path([50,-10,64,0,50,10],F,2)
+   end()
+  }
+  oval(x,y+5,32,32,K,0)
+  oval(x,y,32,32,j?Y:'#80deff',4)
+  oval(x,y-2,23,23,j?'#ffb72b':'#39b6ed',2)
+  curve([x-14,y-9,x-11,y-17,x,y-18],4,F)
  }
  function pad(x,id){
   let k=Object.values(pressed).filter(v=>v[0]===id).map(v=>v[1])
@@ -196,15 +228,29 @@ const Volei=(()=>{
     at(b.x+w/2,y+h/2,{r:0,l:pi,u:-pi/2,d:pi/2}[a]);path([-10,-12,13,0,-10,12],K,2);end()
    }else txt(str,b.x+w/2,y+h/2,23,K,0,w-6)
   }
+  if(touch)joystick(x+113,555,id)
+  else{
   control('l','◀',0,554,72,76,F);control('r','▶',155,554,72,76,F)
   control('u','▲',76,531,75,52,F);control('d','▼',76,586,75,52,F)
+  }
   let dx=mode===1?239:783,w=mode===1?146:155,charge=g.players[id].charge
   control('j','PULAR',dx,530,w,51,'#a7efff')
   control('a','TOQUE ALTO',dx+w+7,530,w,51,'#acefba')
   control('h','TOQUE',dx,587,w,51,Y)
   control('c',charge===3?'CORTE':'CORTE '+charge+'/3',dx+w+7,587,w,51,charge===3?'#ff9271':'#c9cbd8')
  }
- function down(e){let b=hit();if(!b?.a)return false;act(e.pointerId,b.id,b.a);return true}
+ function down(e){
+  const b=hit()
+  if(b?.stick){
+   if(!sticks.has(b.id)&&!paused&&g?.event===0&&g.phase!=='end'){
+    sticks.set(b.id,{pointer:e.pointerId,cx:b.cx,cy:b.cy,x:0,y:0})
+    move(e)
+   }
+   return true
+  }
+  if(!b?.a)return false
+  act(e.pointerId,b.id,b.a);return true
+ }
  function pauseV(){clear();paused=!paused}
  function court(){
   let a=g.arena
@@ -621,5 +667,5 @@ const Volei=(()=>{
    btn('Voltar à prova',365,270,422,70,pauseV);btn('Sair',365,368,422,70,homeV,F)
   }
  }
- return {open:hub,draw,key,down,up:e=>delete pressed[e.pointerId],blur:()=>{clear();if(g&&!net)paused=true}}
+ return {open:hub,draw,key,down,move,up,blur:()=>{clear();if(g&&!net)paused=true}}
 })()

@@ -1671,7 +1671,7 @@ async function installGame(){
  installEvent=null
  try{await event.prompt()}catch{}
 }
-const gameBuild=15
+const gameBuild=16
 let pendingBuild=false,refreshing=false,checking=false,lastCheck=0,updateStatus='',statusUntil=0
 const updateAvailable='serviceWorker' in navigator&&window.isSecureContext
 function refreshAtHome(){
@@ -1905,6 +1905,7 @@ function pointer(e){
 let fingers=new Set()
 cv.onpointermove=e=>{
  pointer(e);raceSwipe(e)
+ if(screen==='volei'&&Volei.move(e))return
  if(screen==='paint'&&paintMove(e))return
  if(screen==='puzzle'&&dragJ?.id===e.pointerId){if(Math.hypot(mx-dragJ.x,my-dragJ.y)>9)dragJ.moved=true;return}
  if(screen!=='play'||!fingers.has(e.pointerId))return
